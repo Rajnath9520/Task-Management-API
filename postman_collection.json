@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "Task Management API — JWT Refresh Token",
+    "description": "Full collection: access token (Bearer) + refresh token (HttpOnly cookie). Tokens follow RFC 7519, RFC 6749, RFC 9700.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "taskId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.data?.accessToken) pm.collectionVariables.set('accessToken', r.data.accessToken);"
+          ]}}],
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"secret123\"\n}" }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.data?.accessToken) pm.collectionVariables.set('accessToken', r.data.accessToken);"
+          ]}}],
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"secret123\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.data?.accessToken) pm.collectionVariables.set('accessToken', r.data.accessToken);",
+            "// New refresh token is set automatically via Set-Cookie"
+          ]}}],
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/auth/refresh",
+            "description": "Reads refresh token from the HttpOnly cookie automatically set by Login/Register. Returns a new access token + rotates the refresh cookie."
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET", "url": "{{baseUrl}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Logout (current device)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/auth/logout",
+            "description": "Revokes the current refresh token cookie. Discard accessToken client-side."
+          }
+        },
+        {
+          "name": "Logout All Devices",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/auth/logout-all",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "description": "Revokes ALL refresh tokens for this user across every device."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Create Task",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.data?.task?.id) pm.collectionVariables.set('taskId', r.data.task.id);"
+          ]}}],
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/tasks",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Complete project\",\n  \"description\": \"Finish all API endpoints\",\n  \"status\": \"pending\",\n  \"priority\": \"high\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Tasks",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks?page=1&limit=10&sortBy=createdAt&sortOrder=desc",
+              "host": ["{{baseUrl}}"], "path": ["tasks"],
+              "query": [
+                { "key": "page", "value": "1" }, { "key": "limit", "value": "10" },
+                { "key": "sortBy", "value": "createdAt" }, { "key": "sortOrder", "value": "desc" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Get Tasks — Filter by Status",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks?status=pending", "host": ["{{baseUrl}}"], "path": ["tasks"], "query": [{ "key": "status", "value": "pending" }] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Get Tasks — Filter by Priority",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks?priority=high", "host": ["{{baseUrl}}"], "path": ["tasks"], "query": [{ "key": "priority", "value": "high" }] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Get Tasks — Search",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks?search=project", "host": ["{{baseUrl}}"], "path": ["tasks"], "query": [{ "key": "search", "value": "project" }] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Get Task by ID",
+          "request": {
+            "method": "GET", "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Updated task\",\n  \"status\": \"in-progress\",\n  \"priority\": \"medium\"\n}" }
+          }
+        },
+        {
+          "name": "Update Task Status",
+          "request": {
+            "method": "PATCH", "url": "{{baseUrl}}/tasks/{{taskId}}/status",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" }
+          }
+        },
+        {
+          "name": "Get Task Stats",
+          "request": {
+            "method": "GET", "url": "{{baseUrl}}/tasks/stats",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Delete Task",
+          "request": {
+            "method": "DELETE", "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Bulk Delete by Status",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/tasks?status=completed", "host": ["{{baseUrl}}"], "path": ["tasks"], "query": [{ "key": "status", "value": "completed" }] },
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "http://localhost:3000/health" }
+    }
+  ]
+}
