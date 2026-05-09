@@ -11,12 +11,12 @@ const options = {
         name: 'API Support',
       },
     },
-    servers: [
-      {
-        url: 'http://localhost:3000/api/v1',
-        description: 'Development server',
-      },
-    ],
+    // servers: [
+    //   {
+    //     url: 'http://localhost:3000/api/v1',
+    //     description: 'this is not useful link here',
+    //   },
+    // ],
     components: {
       securitySchemes: {
         BearerAuth: {
